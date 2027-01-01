@@ -183,12 +183,12 @@ export default function SettingsPage() {
           <p className="text-sm text-muted-foreground">আপডেট বাটনটি Windows অ্যাপে পাওয়া যাবে। মোবাইল ও ওয়েব সংস্করণে এই বাটন কাজ করে না।</p>
         ) : upd.kind === "idle" || upd.kind === "up-to-date" || upd.kind === "error" ? (
           <div className="space-y-2">
-            {upd.kind === "up-to-date" && <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">আপনার অ্যাপটি সর্বশেষ সংস্করণে আছে। নতুন কিছু এলে এখানেই জানতে পারবেন।</p>}
+            {upd.kind === "up-to-date" && <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">সর্বশেষ সংস্করণই আপনার অ্যাপে আছে (ভার্সন {appVersion || "1.0.1"})। নতুন কিছু এলে এখানেই “আপডেট আছে” লেখা দেখা যাবে।</p>}
             {upd.kind === "error" && <p className="text-sm text-destructive">আপডেট চেক করা যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>}
             <button onClick={() => { setUpd({ kind: "checking" }); desktop.checkForUpdate().catch(() => setUpd({ kind: "error" })); }} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 font-semibold text-primary-foreground transition hover:opacity-90"><RefreshCw className="h-4 w-4" /> আপডেট চেক করুন</button>
           </div>
         ) : upd.kind === "checking" ? (
-          <p className="inline-flex items-center gap-2 text-sm font-medium"><Loader2 className="h-4 w-4 animate-spin" /> নতুন সংস্করণ খোঁজা হচ্ছে…</p>
+          <p className="inline-flex items-center gap-2 text-sm font-medium"><Loader2 className="h-4 w-4 animate-spin" /> নতুন সংস্করণ খোঁজা হচ্ছে… (আপনার ভার্সন {appVersion || "1.0.1"})</p>
         ) : upd.kind === "available" ? (
           <div className="space-y-3">
             <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">নতুন সংস্করণ পাওয়া গেছে{upd.version ? ` (ভার্সন ${upd.version})` : ""} — এখন ডাউনলোড করুন।</p>
