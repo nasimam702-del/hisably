@@ -7,7 +7,8 @@ export interface Income { id: string; source: string; amount: number; date: stri
 export interface Expense { id: string; item: string; category: string; amount: number; date: string; note?: string; }
 export interface ShoppingItem { id: string; product: string; estPrice: number; actualPrice?: number; status: "pending" | "bought"; date?: string; category?: string; note?: string; }
 export interface Plan { id: string; title: string; targetAmount: number; savedAmount: number; targetDate?: string; note?: string; }
-export interface Saving { id: string; title: string; amount: number; date: string; note?: string; }
+export interface BankAccount { id: string; bankName: string; accountName?: string; accountNumber?: string; balance: number; note?: string; }
+export interface Saving { id: string; title: string; amount: number; date: string; note?: string; bankId?: string; bankName?: string; }
 export interface Budget { id: string; category: string; month: string; limitAmount: number; }
 export interface Loan { id: string; person: string; phone?: string; type: "given" | "taken"; amount: number; returnedAmount: number; date: string; dueDate?: string; note?: string; }
 export interface Bill { id: string; name: string; amount: number; dueDate: string; paidDate?: string; status: "pending" | "paid"; note?: string; }
@@ -17,7 +18,7 @@ export interface Settings { userName: string; theme: ThemeName; numeral: Numeral
 
 export interface FinanceData {
   incomes: Income[]; expenses: Expense[]; shopping: ShoppingItem[]; plans: Plan[];
-  savings: Saving[]; budgets: Budget[]; loans: Loan[]; bills: Bill[]; settings: Settings;
+  savings: Saving[]; banks: BankAccount[]; budgets: Budget[]; loans: Loan[]; bills: Bill[]; settings: Settings;
   studentFees: StudentFee[]; exams: Exam[];
 }
 
@@ -70,7 +71,10 @@ function seed(): FinanceData {
       { id: uid(), title: "ভর্তি পরীক্ষার প্রস্তুতি বই", targetAmount: 5000, savedAmount: 1500 },
     ],
     savings: [
-      { id: uid(), title: "মাসিক সঞ্চয়", amount: 1000, date: d(2), note: "হাত খরচ থেকে জমানো" },
+      { id: uid(), title: "মাসিক সঞ্চয়", amount: 1000, date: d(2), note: "হাত খরচ থেকে জমানো", bankName: "বাংলাদেশ ব্যাংক" },
+    ],
+    banks: [
+      { id: uid(), bankName: "বাংলাদেশ ব্যাংক", accountName: "", accountNumber: "", balance: 1000, note: "সঞ্চয়ের টাকা এখানে রাখা" },
     ],
     budgets: [
       { id: uid(), category: "খাবার", month: new Date().toISOString().slice(0, 7), limitAmount: 2500 },
@@ -104,7 +108,7 @@ function seed(): FinanceData {
 
 const EMPTY: FinanceData = {
   settings: { userName: "", theme: "green", numeral: "bn" },
-  incomes: [], expenses: [], shopping: [], plans: [], savings: [], budgets: [], loans: [], bills: [], studentFees: [], exams: [],
+  incomes: [], expenses: [], shopping: [], plans: [], savings: [], banks: [], budgets: [], loans: [], bills: [], studentFees: [], exams: [],
 };
 
 function load(): FinanceData {
@@ -121,6 +125,7 @@ function load(): FinanceData {
       settings: { ...EMPTY.settings, ...(seedData ? { studentClass: seedData.settings.studentClass, monthlyAllowance: seedData.settings.monthlyAllowance } : {}), ...(parsed.settings ?? {}) },
       studentFees: needsStudentSeed && (!parsed.studentFees || parsed.studentFees.length === 0) ? seedData?.studentFees ?? [] : parsed.studentFees ?? [],
       exams: needsStudentSeed && (!parsed.exams || parsed.exams.length === 0) ? seedData?.exams ?? [] : parsed.exams ?? [],
+      banks: parsed.banks ?? [],
     };
   } catch { return seed(); }
 }
@@ -146,7 +151,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     data,
     update: (fn) => setData(prev => fn(prev)),
     resetAll: () => setData(EMPTY),
-    loadImported: (d) => { try { localStorage.setItem(STUDENT_KEY, "1"); } catch { /* ignore */ } setData({ ...EMPTY, ...d, settings: { ...EMPTY.settings, ...(d.settings ?? {}) }, studentFees: d.studentFees ?? [], exams: d.exams ?? [] }); },
+    loadImported: (d) => { try { localStorage.setItem(STUDENT_KEY, "1"); } catch { /* ignore */ } setData({ ...EMPTY, ...d, settings: { ...EMPTY.settings, ...(d.settings ?? {}) }, studentFees: d.studentFees ?? [], exams: d.exams ?? [], banks: d.banks ?? [] }); },
   }), [data]);
 
   return <FinanceCtx.Provider value={value}>{children}</FinanceCtx.Provider>;
