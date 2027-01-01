@@ -1,5 +1,7 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog } = require("electron");
 const path = require("path");
+const fs = require("fs");
+const { spawn } = require("child_process");
 
 let mainWin = null;
 
@@ -31,6 +33,13 @@ function setupAutoUpdate() {
   autoUpdater.on("error", (err) =>
     send("update-status", { state: "error", message: String((err && err.message) || err) }));
 
+  // Remember where the downloaded installer lives so we can launch it
+  // directly as a fallback if quitAndInstall does nothing.
+  let downloadedFile = null;
+  autoUpdater.on("update-downloaded", (info) => {
+    try { downloadedFile = (info && info.downloadedFile) || null; } catch { /* ignore */ }
+  });
+
   ipcMain.handle("update:get-version", () => app.getVersion());
   ipcMain.handle("update:check", async () => {
     try { await autoUpdater.checkForUpdates(); }
@@ -41,15 +50,32 @@ function setupAutoUpdate() {
     catch (e) { send("update-status", { state: "error", message: String((e && e.message) || e) }); }
   });
   ipcMain.handle("update:install", () => {
-    // quitAndInstall itself closes the app and runs the downloaded
-    // installer silently. Calling app.quit() first (old code) killed
-    // the process before the installer could start — that was the bug:
-    // the app closed and reopened on the old version.
+    // electron-updater's quitAndInstall expects electron-builder's own
+    // NSIS installer. Ours is a custom makensis Setup, so launching it
+    // directly (step 2) is the reliable path — the Setup's finish page
+    // then relaunches Hisably.exe automatically.
     try {
-      autoUpdater.quitAndInstall(false, true);
-    } catch (e) {
-      send("update-status", { state: "error", message: String((e && e.message) || e) });
-    }
+      const cacheDir = path.join(app.getPath("userData"), "..", "hisably-updater");
+      const candidates = [];
+      if (downloadedFile) candidates.push(downloadedFile);
+      try {
+        for (const name of fs.readdirSync(cacheDir)) {
+          if (/setup.*\.exe$/i.test(name)) candidates.push(path.join(cacheDir, name));
+        }
+      } catch { /* ignore */ }
+      const exe = candidates.find(p => p && fs.existsSync(p));
+      if (exe) {
+        // Close the app first so the Setup can replace files, then open
+        // the installer. The Setup relaunches the app when it finishes.
+        app.quit();
+        setTimeout(() => {
+          const child = spawn(exe, [], { detached: true, stdio: "ignore" });
+          child.unref();
+        }, 800);
+        return;
+      }
+    } catch { /* fall through to standard path */ }
+    try { autoUpdater.quitAndInstall(false, true); } catch { /* ignore */ }
   });
 
   // Quiet check shortly after launch (only informs; never auto-downloads).
