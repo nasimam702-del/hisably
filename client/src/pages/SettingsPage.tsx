@@ -1,11 +1,33 @@
 import { useRef, useState } from "react";
-import { Check, Download, Upload, RotateCcw, Sparkles, Sun, Moon, Leaf } from "lucide-react";
+import { Check, Download, Upload, RotateCcw, Sparkles, Sun, Moon, Leaf, RefreshCw, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useFinance, type ThemeName, type FinanceData } from "@/lib/store";
 import { formatMoney, summarize } from "@/lib/format";
 import { downloadJSON } from "@/lib/reports";
 import { Field, Modal, SectionTitle, inputCls } from "@/components/ui-bits";
 import { cn } from "@/lib/utils";
+
+declare global {
+  interface Window {
+    hisablyDesktop?: {
+      isDesktop: boolean;
+      getVersion: () => Promise<string>;
+      checkForUpdate: () => Promise<void>;
+      downloadUpdate: () => Promise<void>;
+      installUpdate: () => Promise<void>;
+      onUpdateStatus: (cb: (p: { state: string; version?: string; percent?: number; message?: string }) => void) => () => void;
+    };
+  }
+}
+
+type UpdateState =
+  | { kind: "idle" }
+  | { kind: "checking" }
+  | { kind: "available"; version?: string }
+  | { kind: "downloading"; percent: number }
+  | { kind: "downloaded"; version?: string }
+  | { kind: "up-to-date" }
+  | { kind: "error"; message?: string };
 
 const THEMES: { id: ThemeName; name: string; desc: string; icon: React.ReactNode; swatch: string[] }[] = [
   { id: "green", name: "সবুজ ব্যাংকিং", desc: "গভীর সবুজ সাইডবার ও সোনালি অ্যাকসেন্ট", icon: <Leaf className="h-6 w-6" />, swatch: ["#0c3822", "#d9a441", "#eef2ec"] },
@@ -23,6 +45,25 @@ export default function SettingsPage() {
   const [classInput, setClassInput] = useState(data.settings.studentClass ?? "");
   const [institutionInput, setInstitutionInput] = useState(data.settings.institution ?? "");
   const [allowanceInput, setAllowanceInput] = useState(String(data.settings.monthlyAllowance ?? ""));
+  const [appVersion, setAppVersion] = useState("");
+  const [upd, setUpd] = useState<UpdateState>({ kind: "idle" });
+
+  const desktop = typeof window !== "undefined" ? window.hisablyDesktop : undefined;
+
+  // Listen to updater events from the Electron main process.
+  const [subscribed, setSubscribed] = useState(false);
+  if (desktop && !subscribed) {
+    setSubscribed(true);
+    desktop.onUpdateStatus(p => {
+      if (p.state === "checking") setUpd({ kind: "checking" });
+      else if (p.state === "available") setUpd({ kind: "available", version: p.version });
+      else if (p.state === "downloading") setUpd({ kind: "downloading", percent: p.percent ?? 0 });
+      else if (p.state === "downloaded") setUpd({ kind: "downloaded", version: p.version });
+      else if (p.state === "up-to-date") setUpd({ kind: "up-to-date" });
+      else if (p.state === "error") setUpd({ kind: "error", message: p.message });
+    });
+    desktop.getVersion().then(setAppVersion).catch(() => {});
+  }
 
   const setTheme = (theme: ThemeName) => {
     update(d => ({ ...d, settings: { ...d.settings, theme } }));
@@ -130,6 +171,40 @@ export default function SettingsPage() {
         <h3 className="mb-1 font-bold text-destructive">সব ডেটা মুছে ফেলুন</h3>
         <p className="mb-4 text-sm text-muted-foreground">সব আয়, খরচ, কেনাকাটা ও সঞ্চয়ের হিসাব স্থায়ীভাবে মুছে যাবে। এই কাজটি আর ফেরানো যাবে না।</p>
         <button onClick={() => setConfirmReset(true)} className="inline-flex items-center gap-2 rounded-xl bg-destructive px-4 py-2.5 font-semibold text-destructive-foreground transition hover:opacity-90"><RotateCcw className="h-4 w-4" /> সব হিসাব রিসেট করুন</button>
+      </div>
+
+      <div className="mt-5 rounded-2xl border border-border bg-card p-5 shadow-sm">
+        <h3 className="mb-1 flex items-center gap-2 font-bold"><RefreshCw className="h-5 w-5 text-primary" /> অ্যাপ আপডেট (শুধু Windows)</h3>
+        <p className="mb-4 text-sm text-muted-foreground">
+          এখান থেকে চেক করলেই নতুন সংস্করণ থাকলে অ্যাপের ভিতরেই ডাউনলোড হয়ে যাবে — আলাদা করে খুঁজে ডাউনলোড করতে হবে না। আপনার হিসাব আগের মতোই থাকবে।
+          {appVersion && <> বর্তমান সংস্করণ: <span className="font-semibold text-foreground">{appVersion}</span></>}
+        </p>
+        {!desktop ? (
+          <p className="text-sm text-muted-foreground">আপডেট বাটনটি Windows অ্যাপে পাওয়া যাবে। মোবাইল ও ওয়েব সংস্করণে এই বাটন কাজ করে না।</p>
+        ) : upd.kind === "idle" || upd.kind === "up-to-date" || upd.kind === "error" ? (
+          <div className="space-y-2">
+            {upd.kind === "up-to-date" && <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">আপনার অ্যাপটি সর্বশেষ সংস্করণে আছে। নতুন কিছু এলে এখানেই জানতে পারবেন।</p>}
+            {upd.kind === "error" && <p className="text-sm text-destructive">আপডেট চেক করা যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>}
+            <button onClick={() => { setUpd({ kind: "checking" }); desktop.checkForUpdate().catch(() => setUpd({ kind: "error" })); }} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 font-semibold text-primary-foreground transition hover:opacity-90"><RefreshCw className="h-4 w-4" /> আপডেট চেক করুন</button>
+          </div>
+        ) : upd.kind === "checking" ? (
+          <p className="inline-flex items-center gap-2 text-sm font-medium"><Loader2 className="h-4 w-4 animate-spin" /> নতুন সংস্করণ খোঁজা হচ্ছে…</p>
+        ) : upd.kind === "available" ? (
+          <div className="space-y-3">
+            <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">নতুন সংস্করণ পাওয়া গেছে{upd.version ? ` (ভার্সন ${upd.version})` : ""} — এখন ডাউনলোড করুন।</p>
+            <button onClick={() => { setUpd({ kind: "downloading", percent: 0 }); desktop.downloadUpdate().catch(() => setUpd({ kind: "error" })); }} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 font-semibold text-primary-foreground transition hover:opacity-90"><Download className="h-4 w-4" /> আপডেট ডাউনলোড করুন</button>
+          </div>
+        ) : upd.kind === "downloading" ? (
+          <div className="space-y-2">
+            <p className="inline-flex items-center gap-2 text-sm font-medium"><Loader2 className="h-4 w-4 animate-spin" /> আপডেট ডাউনলোড হচ্ছে… {upd.percent}%</p>
+            <div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${upd.percent}%` }} /></div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">আপডেট ডাউনলোড হয়ে গেছে{upd.version ? ` (ভার্সন ${upd.version})` : ""} — এখন ইনস্টল করলে অ্যাপটি বন্ধ হয়ে নতুন সংস্করণে চালু হবে। আপনার হিসাব মুছবে না।</p>
+            <button onClick={() => desktop.installUpdate().catch(() => {})} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 font-semibold text-primary-foreground transition hover:opacity-90"><RefreshCw className="h-4 w-4" /> এখনই ইনস্টল করুন</button>
+          </div>
+        )}
       </div>
 
       <Modal open={confirmReset} onClose={() => setConfirmReset(false)} title="সত্যিই সব ডেটা মুছে ফেলবেন?">

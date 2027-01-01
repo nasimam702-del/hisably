@@ -1,6 +1,6 @@
 {
   "name": "hisably",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "license": "MIT",
   "scripts": {
@@ -66,6 +66,7 @@
     "date-fns": "^4.4.0",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
+    "electron-updater": "^6.8.11",
     "embla-carousel-react": "^8.6.0",
     "express": "^4.22.3",
     "framer-motion": "^15.0.3",
@@ -127,7 +128,8 @@
     "files": [
       "electron/main.cjs",
       "electron/icon.png",
-      "electron/app/**"
+      "electron/app/**",
+      "electron/preload.cjs"
     ],
     "directories": {
       "output": "release"
@@ -143,6 +145,14 @@
       ],
       "icon": "electron/icon.png",
       "signExecutable": false
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "nasimam702-del",
+        "repo": "hisably",
+        "releaseType": "release"
+      }
+    ]
   }
 }

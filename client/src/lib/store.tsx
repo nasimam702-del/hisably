@@ -9,7 +9,7 @@ export interface ShoppingItem { id: string; product: string; estPrice: number; a
 export interface Plan { id: string; title: string; targetAmount: number; savedAmount: number; targetDate?: string; note?: string; }
 export interface Saving { id: string; title: string; amount: number; date: string; note?: string; }
 export interface Budget { id: string; category: string; month: string; limitAmount: number; }
-export interface Loan { id: string; person: string; type: "given" | "taken"; amount: number; returnedAmount: number; date: string; dueDate?: string; note?: string; }
+export interface Loan { id: string; person: string; phone?: string; type: "given" | "taken"; amount: number; returnedAmount: number; date: string; dueDate?: string; note?: string; }
 export interface Bill { id: string; name: string; amount: number; dueDate: string; paidDate?: string; status: "pending" | "paid"; note?: string; }
 export interface StudentFee { id: string; title: string; type: "coaching" | "admission" | "exam" | "tuition" | "mess" | "other"; amount: number; paidAmount: number; dueDate: string; note?: string; }
 export interface Exam { id: string; subject: string; date: string; note?: string; }
@@ -79,8 +79,8 @@ function seed(): FinanceData {
       { id: uid(), category: "বই ও খাতা", month: new Date().toISOString().slice(0, 7), limitAmount: 1500 },
     ],
     loans: [
-      { id: uid(), person: "রহিম", type: "given", amount: 2000, returnedAmount: 0, date: d(9), dueDate: d(-5), note: "জরুরি প্রয়োজনে" },
-      { id: uid(), person: "করিম", type: "taken", amount: 1500, returnedAmount: 500, date: d(18), note: "বই কেনার জন্য" },
+      { id: uid(), person: "রাফি আহমেদ", phone: "01711-000123", type: "given", amount: 1500, returnedAmount: 500, date: d(12), note: "বই কেনার জন্য নিয়েছিল" },
+      { id: uid(), person: "তানভীর হাসান", phone: "01812-000456", type: "taken", amount: 1000, returnedAmount: 0, date: d(1), note: "জরুরি প্রয়োজনে নেওয়া" },
     ],
     bills: [
       { id: uid(), name: "মেস বিল", amount: 2500, dueDate: d(5), status: "pending" },
