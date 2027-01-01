@@ -119,3 +119,5 @@ electron/app/
 # Built installer (large binary, kept out of git)
 Hisably Setup 1.0.0.exe
 build/icon.ico
+
+*.exe

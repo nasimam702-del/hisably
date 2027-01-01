@@ -2,11 +2,28 @@ import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
   LayoutDashboard, Receipt, TrendingUp, ShoppingCart, CalendarClock, PiggyBank,
-  Gauge, HandCoins, FileText, BarChart3, Settings as SettingsIcon, Wallet, Search, Menu, X, Bell, GraduationCap,
+  Gauge, HandCoins, FileText, BarChart3, Settings as SettingsIcon, Wallet, Search, Menu, X, Bell, GraduationCap, RefreshCw, ArrowRight,
 } from "lucide-react";
 import { useFinance } from "@/lib/store";
 import { bnDate, todayStr, toBn } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+interface UpdateInfo { version?: string }
+
+function useUpdateInfo() {
+  const [info, setInfo] = useState<UpdateInfo | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+  React.useEffect(() => {
+    const d = (window as unknown as { hisablyDesktop?: { onUpdateStatus: (cb: (p: { state: string; version?: string }) => void) => () => void } }).hisablyDesktop;
+    if (!d) return;
+    const off = d.onUpdateStatus(p => {
+      if (p.state === "available") { setInfo({ version: p.version }); setDismissed(false); }
+      if (p.state === "up-to-date" || p.state === "downloaded") setInfo(null);
+    });
+    return off;
+  }, []);
+  return { info, dismissed, dismiss: () => setDismissed(true) };
+}
 
 export const NAV = [
   { path: "/", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
@@ -42,10 +59,12 @@ export default function Layout({ children, onSearch }: { children: React.ReactNo
   const [location] = useLocation();
   const { data } = useFinance();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { info: updateInfo, dismissed: updateDismissed, dismiss: dismissUpdate } = useUpdateInfo();
   const numeral = data.settings.numeral;
   const todayLabel = bnDate(todayStr(), numeral);
   const pendingBills = data.bills.filter(b => b.status === "pending").length;
   const pendingFees = (data.studentFees ?? []).filter(f => f.amount - f.paidAmount > 0).length;
+  const showUpdateBanner = !!updateInfo && !updateDismissed;
 
   const navContent = (
     <nav className="flex flex-col gap-1">
@@ -70,6 +89,9 @@ export default function Layout({ children, onSearch }: { children: React.ReactNo
             )}
             {item.path === "/student" && pendingFees > 0 && (
               <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white">{numeral === "bn" ? toBn(pendingFees) : pendingFees} ফি বাকি</span>
+            )}
+            {item.path === "/settings" && updateInfo && (
+              <span className="animate-pulse rounded-full bg-destructive px-2 py-0.5 text-[11px] font-bold text-white">আপডেট আছে!</span>
             )}
           </Link>
         );
@@ -123,9 +145,26 @@ export default function Layout({ children, onSearch }: { children: React.ReactNo
             <Link href="/bills" className="relative rounded-full border border-input bg-background p-2.5 transition hover:bg-muted" aria-label="বিল">
               <Bell className="h-4.5 w-4.5" />
               {pendingBills > 0 && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-destructive" />}
+              {updateInfo && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 animate-ping rounded-full bg-amber-500" />}
             </Link>
           </div>
         </header>
+        {showUpdateBanner && (
+          <div className="no-print border-b border-amber-500/40 bg-amber-500/15 px-4 py-3 sm:px-6">
+            <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white"><RefreshCw className="h-5 w-5" /></span>
+              <p className="min-w-0 flex-1 text-[15px] font-semibold text-amber-900 dark:text-amber-200">
+                নতুন সংস্করণ এসেছে{updateInfo?.version ? ` (ভার্সন ${updateInfo.version})` : ""} — আপডেট দিলে নতুন সুবিধাগুলো পাবেন, আপনার হিসাব মুছবে না।
+              </p>
+              <div className="flex items-center gap-2">
+                <Link href="/settings" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground shadow transition hover:opacity-90">
+                  এখনই আপডেট করুন <ArrowRight className="h-4 w-4" />
+                </Link>
+                <button onClick={dismissUpdate} className="rounded-full p-2 text-amber-900 transition hover:bg-amber-500/20 dark:text-amber-200" aria-label="পরে করব"><X className="h-4 w-4" /></button>
+              </div>
+            </div>
+          </div>
+        )}
         <main className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8">{children}</main>
         <footer className="no-print px-6 pb-8 text-center text-xs text-muted-foreground">
           Hisably — আমার সম্পূর্ণ টাকার হিসাব · আপনার ডেটা এই ব্রাউজারেই থাকে

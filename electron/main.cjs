@@ -41,9 +41,15 @@ function setupAutoUpdate() {
     catch (e) { send("update-status", { state: "error", message: String((e && e.message) || e) }); }
   });
   ipcMain.handle("update:install", () => {
-    // Close the app first so the installer can replace files cleanly.
-    app.quit();
-    setTimeout(() => autoUpdater.quitAndInstall(), 800);
+    // quitAndInstall itself closes the app and runs the downloaded
+    // installer silently. Calling app.quit() first (old code) killed
+    // the process before the installer could start — that was the bug:
+    // the app closed and reopened on the old version.
+    try {
+      autoUpdater.quitAndInstall(false, true);
+    } catch (e) {
+      send("update-status", { state: "error", message: String((e && e.message) || e) });
+    }
   });
 
   // Quiet check shortly after launch (only informs; never auto-downloads).
