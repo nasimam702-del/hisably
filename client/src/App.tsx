@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Route, Switch } from "wouter";
+import { Router, Route, Switch } from "wouter";
+import { useHashLocation } from "wouter/use-hash-location";
+import { Capacitor } from "@capacitor/core";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { FinanceProvider } from "@/lib/store";
@@ -19,6 +21,13 @@ import MonthlyReport from "@/pages/MonthlyReport";
 import YearlyReport from "@/pages/YearlyReport";
 import SettingsPage from "@/pages/SettingsPage";
 import StudentZone from "@/pages/StudentZone";
+
+// Web keeps normal URLs; the packaged apps (Capacitor Android / Electron
+// Windows, loaded from file:// or https://localhost) use hash routing so
+// every page opens correctly offline.
+const IS_NATIVE =
+  Capacitor.isNativePlatform() ||
+  (typeof window !== "undefined" && window.location.protocol === "file:");
 
 function Shell() {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -60,8 +69,10 @@ export default function App() {
   return (
     <FinanceProvider>
       <TooltipProvider>
+        <Router {...(IS_NATIVE ? { hook: useHashLocation } : {})}>
+          <Shell />
+        </Router>
         <Toaster position="top-center" />
-        <Shell />
       </TooltipProvider>
     </FinanceProvider>
   );

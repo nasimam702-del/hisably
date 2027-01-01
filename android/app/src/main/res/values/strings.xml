@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Hisably</string>
+    <string name="title_activity_main">Hisably</string>
+    <string name="package_name">com.hisably.app</string>
+    <string name="custom_url_scheme">com.hisably.app</string>
+</resources>
