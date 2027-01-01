@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
   LayoutDashboard, Receipt, TrendingUp, ShoppingCart, CalendarClock, PiggyBank,
-  Gauge, HandCoins, FileText, BarChart3, Settings as SettingsIcon, Wallet, Search, Menu, X, Bell,
+  Gauge, HandCoins, FileText, BarChart3, Settings as SettingsIcon, Wallet, Search, Menu, X, Bell, GraduationCap,
 } from "lucide-react";
 import { useFinance } from "@/lib/store";
 import { bnDate, todayStr, toBn } from "@/lib/format";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 
 export const NAV = [
   { path: "/", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
+  { path: "/student", label: "Student Zone", icon: GraduationCap, highlight: true },
   { path: "/expenses", label: "দৈনিক খরচ", icon: Receipt },
   { path: "/income", label: "আয়ের হিসাব", icon: TrendingUp },
   { path: "/shopping", label: "কেনাকাটার তালিকা", icon: ShoppingCart },
@@ -44,6 +45,7 @@ export default function Layout({ children, onSearch }: { children: React.ReactNo
   const numeral = data.settings.numeral;
   const todayLabel = bnDate(todayStr(), numeral);
   const pendingBills = data.bills.filter(b => b.status === "pending").length;
+  const pendingFees = (data.studentFees ?? []).filter(f => f.amount - f.paidAmount > 0).length;
 
   const navContent = (
     <nav className="flex flex-col gap-1">
@@ -57,13 +59,17 @@ export default function Layout({ children, onSearch }: { children: React.ReactNo
             onClick={() => setMobileOpen(false)}
             className={cn(
               "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15px] font-medium transition",
-              active ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-fg)]" : "text-[var(--sidebar-foreground)] hover:bg-white/10"
+              active ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-fg)]" : "text-[var(--sidebar-foreground)] hover:bg-white/10",
+              item.highlight && !active && "ring-1 ring-[var(--gold)]/50"
             )}
           >
             <Icon className="h-5 w-5 shrink-0" />
             <span className="flex-1">{item.label}</span>
             {item.path === "/bills" && pendingBills > 0 && (
               <span className="rounded-full bg-destructive px-2 py-0.5 text-[11px] font-bold text-white">{numeral === "bn" ? toBn(pendingBills) : pendingBills}</span>
+            )}
+            {item.path === "/student" && pendingFees > 0 && (
+              <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white">{numeral === "bn" ? toBn(pendingFees) : pendingFees} ফি বাকি</span>
             )}
           </Link>
         );
@@ -73,18 +79,16 @@ export default function Layout({ children, onSearch }: { children: React.ReactNo
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Desktop sidebar */}
       <aside className="no-print fixed inset-y-0 left-0 z-40 hidden w-[280px] flex-col bg-[var(--sidebar)] text-[var(--sidebar-foreground)] lg:flex">
         <div className="border-b border-[var(--sidebar-border)] p-5"><Logo /></div>
         <p className="px-5 pb-2 pt-4 text-[12px] leading-relaxed opacity-70">সম্পূর্ণ ব্যক্তিগত টাকা-পয়সা ও কেনাকাটার হিসাব রাখার বাংলা অ্যাপ</p>
         <div className="flex-1 overflow-y-auto px-4 pb-4">{navContent}</div>
         <div className="m-4 rounded-2xl border border-[var(--sidebar-border)] bg-white/5 p-4">
           <p className="text-sm font-semibold text-[var(--sidebar-accent-foreground)]">{data.settings.userName || "Hisably ব্যবহারকারী"}</p>
-          <p className="text-xs opacity-70">আপনার হিসাব এই ডিভাইসেই সংরক্ষিত</p>
+          <p className="text-xs opacity-70">{data.settings.studentClass ? `🎓 ${data.settings.studentClass}` : "আপনার হিসাব এই ডিভাইসেই সংরক্ষিত"}</p>
         </div>
       </aside>
 
-      {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
@@ -98,7 +102,6 @@ export default function Layout({ children, onSearch }: { children: React.ReactNo
         </div>
       )}
 
-      {/* Main column */}
       <div className="lg:pl-[280px]">
         <header className="no-print sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur">
           <div className="flex items-center gap-2 px-4 py-3 sm:px-6">

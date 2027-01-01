@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { Link } from "wouter";
-import { Wallet, TrendingDown, TrendingUp, CalendarDays, PiggyBank, ShoppingCart, Coins, ArrowRight, Plus } from "lucide-react";
+import { Wallet, TrendingDown, TrendingUp, CalendarDays, PiggyBank, ShoppingCart, Coins, ArrowRight, Plus, GraduationCap } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, PieChart, Pie, Cell, CartesianGrid } from "recharts";
 import { useFinance } from "@/lib/store";
-import { summarize, formatMoney, monthName, relativeDay, toBn, CHART_COLORS } from "@/lib/format";
+import { summarize, formatMoney, monthName, relativeDay, toBn, bnDate, CHART_COLORS } from "@/lib/format";
 import { StatCard, ProgressBar } from "@/components/ui-bits";
 
 const moneyTooltip = (numeral: "bn" | "en") => (value: unknown, name: unknown) => [formatMoney(Number(value ?? 0), numeral), String(name ?? "")];
@@ -69,6 +69,36 @@ export default function Dashboard({ onQuickAdd }: { onQuickAdd: () => void }) {
         <StatCard title="মোট সঞ্চয়" value={formatMoney(s.totalSavings, numeral)} icon={<PiggyBank className="h-5 w-5" />} accent="bg-amber-500" sub={`এই মাসে ${formatMoney(s.monthSavings, numeral)}`} />
         <StatCard title="কেনাকাটার জন্য প্রয়োজনীয় টাকা" value={formatMoney(s.shoppingNeeded, numeral)} icon={<ShoppingCart className="h-5 w-5" />} accent="bg-teal-600" sub={`${numeral === "bn" ? toBn(s.pendingCount) : s.pendingCount}টি জিনিস বাকি`} />
         <StatCard title="অবশিষ্ট টাকা" value={formatMoney(s.remaining, numeral)} icon={<Coins className="h-5 w-5" />} accent="bg-primary" sub="আয় − খরচ − সঞ্চয়" highlight />
+      </div>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <Link href="/student" className="group rounded-2xl border border-[var(--gold)]/60 bg-gradient-to-br from-amber-500/15 to-transparent p-5 shadow-sm transition hover:shadow">
+          <div className="flex items-center justify-between">
+            <h3 className="flex items-center gap-2 font-bold"><GraduationCap className="h-5 w-5 text-[var(--gold)]" /> Student Zone</h3>
+            <ArrowRight className="h-4 w-4 text-muted-foreground transition group-hover:translate-x-1" />
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+            <div className="rounded-xl bg-card/70 p-3">
+              <p className="text-xs text-muted-foreground">বাকি ফি</p>
+              <p className="font-bold text-destructive">{formatMoney((data.studentFees ?? []).reduce((a, f) => a + Math.max(0, f.amount - f.paidAmount), 0), numeral)}</p>
+            </div>
+            <div className="rounded-xl bg-card/70 p-3">
+              <p className="text-xs text-muted-foreground">পরের পরীক্ষা</p>
+              {(() => {
+                const upcoming = (data.exams ?? []).filter(e => e.date >= new Date().toISOString().slice(0, 10)).sort((a, b) => a.date.localeCompare(b.date))[0];
+                if (!upcoming) return <p className="font-bold">—</p>;
+                const days = Math.round((new Date(upcoming.date + "T00:00:00").getTime() - new Date(new Date().toISOString().slice(0, 10) + "T00:00:00").getTime()) / 86400000);
+                return <p className="font-bold">{upcoming.subject} · {numeral === "bn" ? toBn(days) : days} দিন</p>;
+              })()}
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">কোচিং ফি, মেস বিল, পরীক্ষার তারিখ — সব দেখুন →</p>
+        </Link>
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <h3 className="font-bold">আজকের হাত খরচের হিসাব</h3>
+          <p className="mt-2 text-sm text-muted-foreground">আজ খরচ করেছেন <span className="font-bold text-foreground">{formatMoney(s.todayExpense, numeral)}</span> · গতকালের তুলনায় {s.todayVsYesterday > 0 ? <span className="font-semibold text-destructive">{formatMoney(s.todayVsYesterday, numeral)} বেশি</span> : s.todayVsYesterday < 0 ? <span className="font-semibold text-emerald-600">{formatMoney(-s.todayVsYesterday, numeral)} কম</span> : "সমান"}। হাতে আছে মোট <span className="font-bold text-primary">{formatMoney(s.cashInHand, numeral)}</span>।</p>
+          <p className="mt-1 text-xs text-muted-foreground">তারিখ: {bnDate(new Date().toISOString().slice(0, 10), numeral)} · টিফিন, রিকশা ভাড়া, ফটোকপি — প্রতিদিনের ছোট খরচ যোগ করুন</p>
+        </div>
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">

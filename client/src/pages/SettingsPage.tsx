@@ -20,6 +20,9 @@ export default function SettingsPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [nameInput, setNameInput] = useState(data.settings.userName);
+  const [classInput, setClassInput] = useState(data.settings.studentClass ?? "");
+  const [institutionInput, setInstitutionInput] = useState(data.settings.institution ?? "");
+  const [allowanceInput, setAllowanceInput] = useState(String(data.settings.monthlyAllowance ?? ""));
 
   const setTheme = (theme: ThemeName) => {
     update(d => ({ ...d, settings: { ...d.settings, theme } }));
@@ -34,6 +37,12 @@ export default function SettingsPage() {
   const saveName = () => {
     update(d => ({ ...d, settings: { ...d.settings, userName: nameInput.trim() } }));
     toast.success("নাম সংরক্ষণ হয়েছে");
+  };
+
+  const saveStudentProfile = () => {
+    const allowance = parseFloat(allowanceInput.replace(/[^0-9.]/g, ""));
+    update(d => ({ ...d, settings: { ...d.settings, studentClass: classInput.trim(), institution: institutionInput.trim(), monthlyAllowance: Number.isFinite(allowance) ? allowance : 0 } }));
+    toast.success("Student profile সংরক্ষণ হয়েছে");
   };
 
   const onImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -62,6 +71,17 @@ export default function SettingsPage() {
           <input value={nameInput} onChange={e => setNameInput(e.target.value)} placeholder="আপনার নাম লিখুন" className={cn(inputCls, "max-w-sm")} />
           <button onClick={saveName} className="rounded-xl bg-primary px-4 py-2.5 font-semibold text-primary-foreground transition hover:opacity-90">সংরক্ষণ</button>
         </div>
+      </div>
+
+      <div className="mb-5 rounded-2xl border border-border bg-card p-5 shadow-sm">
+        <h3 className="mb-1 flex items-center gap-2 font-bold">🎓 Student Profile</h3>
+        <p className="mb-4 text-sm text-muted-foreground">আপনার ক্লাস, প্রতিষ্ঠান আর মাসের হাত খরচ লিখুন — Student Zone এ দেখা যাবে।</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="ক্লাস / বর্ষ"><input value={classInput} onChange={e => setClassInput(e.target.value)} placeholder="যেমন: দ্বাদশ শ্রেণি" className={inputCls} /></Field>
+          <Field label="প্রতিষ্ঠান"><input value={institutionInput} onChange={e => setInstitutionInput(e.target.value)} placeholder="যেমন: সরকারি কলেজ" className={inputCls} /></Field>
+          <Field label="মাসের হাত খরচ (৳)"><input type="number" min="0" step="any" value={allowanceInput} onChange={e => setAllowanceInput(e.target.value)} placeholder="৩০০০" className={inputCls} /></Field>
+        </div>
+        <button onClick={saveStudentProfile} className="mt-3 rounded-xl bg-primary px-4 py-2.5 font-semibold text-primary-foreground transition hover:opacity-90">Student Profile সংরক্ষণ করুন</button>
       </div>
 
       <div className="mb-5 rounded-2xl border border-border bg-card p-5 shadow-sm">

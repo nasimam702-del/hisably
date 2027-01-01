@@ -18,6 +18,7 @@ import Bills from "@/pages/Bills";
 import MonthlyReport from "@/pages/MonthlyReport";
 import YearlyReport from "@/pages/YearlyReport";
 import SettingsPage from "@/pages/SettingsPage";
+import StudentZone from "@/pages/StudentZone";
 
 function Shell() {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -35,6 +36,7 @@ function Shell() {
     <Layout onSearch={() => setSearchOpen(true)}>
       <Switch>
         <Route path="/" component={() => <Dashboard onQuickAdd={() => setQuickOpen(true)} />} />
+        <Route path="/student" component={StudentZone} />
         <Route path="/expenses" component={Expenses} />
         <Route path="/income" component={IncomePage} />
         <Route path="/shopping" component={Shopping} />
