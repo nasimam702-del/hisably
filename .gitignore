@@ -115,3 +115,7 @@ client/public/__manus__/version.json
 # Native app build outputs
 release/
 electron/app/
+
+# Built installer (large binary, kept out of git)
+Hisably Setup 1.0.0.exe
+build/icon.ico
