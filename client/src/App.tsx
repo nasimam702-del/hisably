@@ -1,56 +1,66 @@
+import { useEffect, useState } from "react";
+import { Route, Switch } from "wouter";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
-import { useEffect } from "react";
-import { toast } from "sonner";
-import { Route, Switch } from "wouter";
-import ErrorBoundary from "./components/ErrorBoundary";
-import { loginErrorMessage } from "./const";
-import { ThemeProvider } from "./contexts/ThemeContext";
-import Home from "./pages/Home";
+import { FinanceProvider } from "@/lib/store";
+import Layout from "@/components/Layout";
+import SearchModal from "@/components/SearchModal";
+import QuickAdd from "@/components/QuickAdd";
+import Dashboard from "@/pages/Dashboard";
+import Expenses from "@/pages/Expenses";
+import IncomePage from "@/pages/Income";
+import Shopping from "@/pages/Shopping";
+import Plans from "@/pages/Plans";
+import Savings from "@/pages/Savings";
+import BudgetPage from "@/pages/Budget";
+import Loans from "@/pages/Loans";
+import Bills from "@/pages/Bills";
+import MonthlyReport from "@/pages/MonthlyReport";
+import YearlyReport from "@/pages/YearlyReport";
+import SettingsPage from "@/pages/SettingsPage";
 
-// NOTE: About pages
-// - When the app has many pages, lazy-load them instead of importing each one above:
-//   `const Foo = lazy(() => import("./pages/Foo"))`, and wrap `<Switch>` in `<Suspense>`
-// - A page imported above is fetched on every load, and Preview requests each source file
-//   separately, so the number of requests grows with the number of pages
+function Shell() {
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
 
-function Router() {
-  // make sure to consider if you need authentication for certain routes
-  return (
-    <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
-      <Route component={NotFound} />
-    </Switch>
-  );
-}
-
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
-function App() {
   useEffect(() => {
-    const message = loginErrorMessage();
-    if (message) toast.error(message);
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearchOpen(v => !v); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   return (
-    <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
-      </ThemeProvider>
-    </ErrorBoundary>
+    <Layout onSearch={() => setSearchOpen(true)}>
+      <Switch>
+        <Route path="/" component={() => <Dashboard onQuickAdd={() => setQuickOpen(true)} />} />
+        <Route path="/expenses" component={Expenses} />
+        <Route path="/income" component={IncomePage} />
+        <Route path="/shopping" component={Shopping} />
+        <Route path="/plans" component={Plans} />
+        <Route path="/savings" component={Savings} />
+        <Route path="/budget" component={BudgetPage} />
+        <Route path="/loans" component={Loans} />
+        <Route path="/bills" component={Bills} />
+        <Route path="/monthly" component={MonthlyReport} />
+        <Route path="/yearly" component={YearlyReport} />
+        <Route path="/settings" component={SettingsPage} />
+        <Route component={() => <Dashboard onQuickAdd={() => setQuickOpen(true)} />} />
+      </Switch>
+      <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <QuickAdd open={quickOpen} onClose={() => setQuickOpen(false)} />
+    </Layout>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <FinanceProvider>
+      <TooltipProvider>
+        <Toaster position="top-center" />
+        <Shell />
+      </TooltipProvider>
+    </FinanceProvider>
+  );
+}
